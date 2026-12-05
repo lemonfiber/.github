@@ -3,6 +3,8 @@
 # and posts what it has not posted before through the three Discord webhooks,
 # keeping its records sealed on this repository's herald-state branch.
 #
+# Where the repository variable HERALD_HOST is `worker`, herald runs on the
+# Cloudflare Worker herald-worker deploys instead, and this poll starts nothing.
 # Until HERALD_STORE_KEY and HERALD_PACKAGES_TOKEN are both set, the run says
 # so and stops green (OPS-R28). The Action is pinned to v0.1.0's commit and
 # runs that release's attested binary, which `release` names; a bump of the
@@ -18,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   poll:
+    if: vars.HERALD_HOST != 'worker'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
