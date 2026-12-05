@@ -1,0 +1,214 @@
+#:schema https://raw.githubusercontent.com/nightworksio/herald/a919fad2548f330b799fa584be11a2eb6a0ecd09/herald.schema.json
+version = 1
+
+[store]
+kind = "git-branch"
+key = { secret = "HERALD_STORE_KEY" }
+
+[destinations.releases]
+kind = "discord"
+webhook = { secret = "DISCORD_ANNOUNCE_WEBHOOK" }
+
+[destinations.build]
+kind = "discord"
+webhook = { secret = "DISCORD_BUILD_WEBHOOK" }
+
+[destinations.maintainers]
+kind = "discord"
+webhook = { secret = "DISCORD_MAINTAINERS_WEBHOOK" }
+
+[sources.org]
+kind = "github"
+owner = "lemonfiber"
+token = { secret = "GITHUB_TOKEN" }
+members = { repository = "lemonfiber/spec", path = "30-repos/repos.toml", ref = "main" }
+tables = ["repo", "ungoverned"]
+transport = "graphql"
+signals = ["run"]
+prerelease = "tag"
+tag_window = "1d"
+
+[sources.org.repositories."lemonfiber"]
+signals = ["release", "tag", "run", "milestone"]
+
+[sources.org.repositories."lemonfiber-decline"]
+signals = ["tag", "run"]
+
+[sources.org.repositories."lemonfiber-request-gate"]
+signals = ["tag", "run"]
+
+[sources.org.repositories."lemonfiber-fence"]
+signals = ["tag", "run"]
+
+[sources.org.repositories."plugin-*"]
+signals = ["tag", "run"]
+
+[sources.org.repositories."lemonfiber-plugins"]
+signals = ["release", "run"]
+
+[sources.images]
+kind = "ghcr"
+owner = "lemonfiber"
+token = { secret = "HERALD_PACKAGES_TOKEN" }
+moving = ["latest", "main-*", "sha256-*"]
+exclude = ["caddy"]
+
+[sources.caddy]
+kind = "docker-hub"
+package = "library/caddy"
+
+[sources.linuxserver]
+kind = "docker-hub"
+package = "linuxserver/sonarr"
+
+[sources.sdk-php]
+kind = "packagist"
+vendor = "lemonfiber"
+include = ["sdk-php"]
+
+[[routes]]
+id = "train"
+sources = ["org"]
+kinds = ["release"]
+prereleases = "exclude"
+destination = "releases"
+forum = true
+template = "train"
+mentions = { roles = ["1530327753621246073"] }
+match = { not = { projects = ["lemonfiber-plugins"] } }
+group = { key = "{{ event.attributes.version }}", window = "2d", lead = ["lemonfiber"], until = "lead", late = "edit" }
+edits = "release"
+
+[[routes]]
+id = "catalogue"
+sources = ["org"]
+kinds = ["release"]
+prereleases = "exclude"
+destination = "releases"
+forum = true
+template = "herald:release"
+mentions = { roles = ["1530327753621246073"] }
+match = { projects = ["lemonfiber-plugins"] }
+edits = "release"
+
+[[routes]]
+id = "pre-releases"
+sources = ["org"]
+kinds = ["release"]
+prereleases = "only"
+destination = "maintainers"
+template = "herald:release"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "build-log"
+sources = ["org"]
+kinds = ["run"]
+destination = "build"
+template = "herald:run"
+match = { attributes = { trigger = ["push", "release", "schedule", "workflow_dispatch"] } }
+
+[[routes]]
+id = "red-pull-requests"
+sources = ["org"]
+kinds = ["run"]
+destination = "build"
+template = "herald:run"
+match = { attributes = { trigger = ["pull_request"], conclusion = ["failure", "timed_out", "startup_failure"] } }
+
+[[routes]]
+id = "images"
+sources = ["images"]
+destination = "build"
+template = "herald:package-version"
+versions = "*.*.*"
+
+[[routes]]
+id = "milestones"
+sources = ["org"]
+kinds = ["milestone"]
+destination = "maintainers"
+template = "herald:milestone"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "upstream-caddy"
+sources = ["caddy"]
+destination = "maintainers"
+template = "herald:package-version"
+versions = "?.*.?"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "upstream-caddy-two-digit-patch"
+sources = ["caddy"]
+destination = "maintainers"
+template = "herald:package-version"
+versions = "?.*.??"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "upstream-linuxserver"
+sources = ["linuxserver"]
+destination = "maintainers"
+template = "herald:package-version"
+versions = "?.*-ls*"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "sdks"
+sources = ["sdk-php"]
+destination = "maintainers"
+template = "herald:package-version"
+private = true
+vouch_unchecked = true
+
+[views.awaiting]
+sources = ["org"]
+labels = ["awaiting-maintainer"]
+bots = "include"
+
+[rules.awaiting]
+view = "awaiting"
+stages = ["1m", "1d", "3d"]
+every = "30m"
+
+[views.train]
+sources = ["org"]
+release = { milestone = "v*", header = true }
+
+[rules.train]
+view = "train"
+release = { ready = true }
+every = "1d"
+at = "09:00"
+zone = "Europe/Amsterdam"
+
+[[routes]]
+id = "awaiting-maintainer"
+sources = ["awaiting"]
+destination = "maintainers"
+template = "awaiting"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "train-readiness"
+sources = ["train"]
+destination = "maintainers"
+template = "herald:readiness"
+private = true
+vouch_unchecked = true
+
+[templates.train]
+title = "{% if group %}🍋 Lemonfiber {{ group.key }}{% elif event.project | lower == \"lemonfiber\" %}🍋 Lemonfiber {{ event.attributes.version }}{% else %}{{ event.project }} {{ event.attributes.version }}{% endif %}"
+body = "{% set lead = events | first %}{{ lead.body }}{% if events | length > 1 %}\n\n**Released together**\n{% for member in events %}- {{ member.project }} {{ member.attributes.version }}\n{% endfor %}{% endif %}"
+
+[templates.awaiting]
+title = "🔔 Awaiting review · {{ event.attributes.repository }}#{{ event.attributes.number }}"
+body = "{{ event.title }}: every required check passed and no review has landed; it has waited {{ event.attributes.waited }}."

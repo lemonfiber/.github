@@ -22,6 +22,7 @@ each repo carries its own `.github/dependabot.yml`.
 | `.github/ISSUE_TEMPLATE/` | Every repo's issues |
 | `.github/dependabot.yml` | **This repo only.** Dependabot cannot extend a shared preset, so every repo carries its own (spec `ADR-0016`) |
 | `typos.toml`, `.markdownlint.jsonc` | **This repo only**, and copied from `lemonfiber/spec` — see below |
+| `herald/herald.toml`, `.github/workflows/herald.yml` | Every repository `30-repos/repos.toml` lists: herald announces their releases, build log and pull requests awaiting a maintainer to Discord (spec `70-operations/notifications.md`) |
 
 These are canonical here. The governance *rules* they reflect live in
 [lemonfiber/spec/50-governance](https://github.com/lemonfiber/spec/tree/main/50-governance);

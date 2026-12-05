@@ -1,0 +1,55 @@
+# herald announces for the organisation from herald/herald.toml (OPS-R23,
+# OPS-R24, OPS-R27): each poll reads every repository spec's repos.toml lists
+# and posts what it has not posted before through the three Discord webhooks,
+# keeping its records sealed on this repository's herald-state branch.
+#
+# Until HERALD_STORE_KEY and HERALD_PACKAGES_TOKEN are both set, the run says
+# so and stops green (OPS-R28). The Action is pinned to v0.1.0's commit and
+# runs that release's attested binary, which `release` names; a bump of the
+# pin moves `release` with it.
+name: herald
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: herald
+  cancel-in-progress: false
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Whether herald's secrets are set
+        id: secrets
+        env:
+          HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
+          HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
+        run: |
+          if [ -n "$HERALD_STORE_KEY" ] && [ -n "$HERALD_PACKAGES_TOKEN" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=herald::HERALD_STORE_KEY and HERALD_PACKAGES_TOKEN are not both set, so herald did not poll."
+          fi
+
+      - if: steps.secrets.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: herald
+
+      - if: steps.secrets.outputs.set == 'true'
+        uses: nightworksio/herald@a919fad2548f330b799fa584be11a2eb6a0ecd09 # v0.1.0
+        with:
+          command: poll
+          config: herald/herald.toml
+          release: v0.1.0
+        env:
+          HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
+          HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
+          DISCORD_ANNOUNCE_WEBHOOK: ${{ secrets.DISCORD_ANNOUNCE_WEBHOOK }}
+          DISCORD_BUILD_WEBHOOK: ${{ secrets.DISCORD_BUILD_WEBHOOK }}
+          DISCORD_MAINTAINERS_WEBHOOK: ${{ secrets.DISCORD_MAINTAINERS_WEBHOOK }}
