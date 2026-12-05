@@ -1,6 +1,7 @@
 # herald on a Cloudflare Worker, keeping its records in D1 (OPS-R24, OPS-R27,
 # OPS-R28). The Worker runs herald/herald.toml with its store swapped for the
-# `d1` store, polls at 7 and 37 minutes past each hour and keeps house at 17.
+# `d1` store and its build log scoped by herald/build-log.toml, polls at 7 and
+# 37 minutes past each hour and keeps house at 17.
 #
 # It deploys only where the repository variable HERALD_HOST is `worker`, which
 # also stops the `herald` workflow's poll, so one of the two posts. With
@@ -104,6 +105,7 @@ jobs:
           DATABASE: ${{ vars.HERALD_D1_DATABASE_ID }}
         run: |
           set -euo pipefail
+          python3 -I herald/scope.py herald/build-log.toml herald/herald.toml
           python3 -I - herald/herald.toml herald/worker/wrangler.toml "$WORKER" <<'PY'
           import os, pathlib, re, sys
           config, wrangler, worker = (pathlib.Path(arg) for arg in sys.argv[1:])

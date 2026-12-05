@@ -31,8 +31,13 @@ hooks:
 #                                              `actionlint` are the two commands
 #   osv-scanner, gitleaks, label, scorecard    forge-side
 #
-# Spelling and links, which is what CI reads in this tree — not the whole of CI.
-ci: hooks typos links
+# Spelling and links, which is what CI reads in this tree — not the whole of CI —
+# and whether herald's config holds the build log block its scope file asks.
+ci: hooks typos links build-log
+
+# Whether herald/herald.toml's build log block is what herald/build-log.toml asks.
+build-log:
+    python3 -I herald/scope.py --check herald/build-log.toml herald/herald.toml
 
 # Spell check.
 typos:
