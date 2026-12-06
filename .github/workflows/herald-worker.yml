@@ -105,7 +105,7 @@ jobs:
           DATABASE: ${{ vars.HERALD_D1_DATABASE_ID }}
         run: |
           set -euo pipefail
-          python3 -I herald/scope.py herald/build-log.toml herald/herald.toml
+          python3 -I herald/scope.py
           python3 -I - herald/herald.toml herald/worker/wrangler.toml "$WORKER" <<'PY'
           import os, pathlib, re, sys
           config, wrangler, worker = (pathlib.Path(arg) for arg in sys.argv[1:])

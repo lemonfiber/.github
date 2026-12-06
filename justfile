@@ -37,7 +37,7 @@ ci: hooks typos links build-log
 
 # Whether herald/herald.toml's build log block is what herald/build-log.toml asks.
 build-log:
-    python3 -I herald/scope.py --check herald/build-log.toml herald/herald.toml
+    python3 -I herald/scope.py --check
 
 # Spell check.
 typos:

@@ -48,7 +48,7 @@ jobs:
 
       - name: Write the build log's scope
         if: steps.secrets.outputs.set == 'true'
-        run: python3 -I herald/scope.py herald/build-log.toml herald/herald.toml
+        run: python3 -I herald/scope.py
 
       - if: steps.secrets.outputs.set == 'true'
         uses: nightworksio/herald@a919fad2548f330b799fa584be11a2eb6a0ecd09 # v0.1.0
