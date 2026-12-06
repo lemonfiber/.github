@@ -1,0 +1,14 @@
+# The build log's scope (spec OPS-R24). herald/scope.py writes it into
+# herald/herald.toml; the herald workflow writes it again before each poll, and
+# herald-worker before each deploy.
+#
+#   quiet                  every run but those of the workflows leave_out names
+#   every-run              every run
+#   failures-and-releases  runs that failed, timed out or could not start, and
+#                          every finished run of the workflows releases names
+#
+# A pull request's run is posted only where it failed, timed out or could not
+# start, and under quiet not where leave_out names its workflow.
+scope = "quiet"
+leave_out = ["codeql", "stale", "scorecard", "sonar"]
+releases = ["release"]

@@ -1,7 +1,9 @@
 # herald announces for the organisation from herald/herald.toml (OPS-R23,
 # OPS-R24, OPS-R27): each poll reads every repository spec's repos.toml lists
 # and posts what it has not posted before through the three Discord webhooks,
-# keeping its records sealed on this repository's herald-state branch.
+# keeping its records sealed on this repository's herald-state branch. The
+# build log takes the runs herald/build-log.toml's scope chooses, which
+# herald/scope.py writes into the config before each poll.
 #
 # Where the repository variable HERALD_HOST is `worker`, herald runs on the
 # Cloudflare Worker herald-worker deploys instead, and this poll starts nothing.
@@ -43,6 +45,10 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: herald
+
+      - name: Write the build log's scope
+        if: steps.secrets.outputs.set == 'true'
+        run: python3 -I herald/scope.py
 
       - if: steps.secrets.outputs.set == 'true'
         uses: nightworksio/herald@a919fad2548f330b799fa584be11a2eb6a0ecd09 # v0.1.0

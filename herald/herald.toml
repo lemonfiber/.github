@@ -24,27 +24,28 @@ token = { secret = "GITHUB_TOKEN" }
 members = { repository = "lemonfiber/spec", path = "30-repos/repos.toml", ref = "main" }
 tables = ["repo", "ungoverned"]
 transport = "graphql"
-signals = ["run"]
+signals = ["run", "issue"]
 prerelease = "tag"
 tag_window = "1d"
+issues = { actions = ["opened"] }
 
 [sources.org.repositories."lemonfiber"]
-signals = ["release", "tag", "run", "milestone"]
+signals = ["release", "tag", "run", "milestone", "issue"]
 
 [sources.org.repositories."lemonfiber-decline"]
-signals = ["tag", "run"]
+signals = ["tag", "run", "issue"]
 
 [sources.org.repositories."lemonfiber-request-gate"]
-signals = ["tag", "run"]
+signals = ["tag", "run", "issue"]
 
 [sources.org.repositories."lemonfiber-fence"]
-signals = ["tag", "run"]
+signals = ["tag", "run", "issue"]
 
 [sources.org.repositories."plugin-*"]
-signals = ["tag", "run"]
+signals = ["tag", "run", "issue"]
 
 [sources.org.repositories."lemonfiber-plugins"]
-signals = ["release", "run"]
+signals = ["release", "run", "issue"]
 
 [sources.images]
 kind = "ghcr"
@@ -101,6 +102,12 @@ template = "herald:release"
 private = true
 vouch_unchecked = true
 
+# >>> build log: herald/scope.py writes this block from herald/build-log.toml
+# scope = "quiet"
+
+[sources.org.runs]
+workflows = ["[!cs]*", "c", "c[!o]*", "co", "co[!d]*", "cod", "cod[!e]*", "code", "code[!q]*", "codeq", "codeq[!l]*", "codeql?*", "s", "s[!cot]*", "sc", "sc[!o]*", "sco", "sco[!r]*", "scor", "scor[!e]*", "score", "score[!c]*", "scorec", "scorec[!a]*", "scoreca", "scoreca[!r]*", "scorecar", "scorecar[!d]*", "scorecard?*", "so", "so[!n]*", "son", "son[!a]*", "sona", "sona[!r]*", "sonar?*", "st", "st[!a]*", "sta", "sta[!l]*", "stal", "stal[!e]*", "stale?*"]
+
 [[routes]]
 id = "build-log"
 sources = ["org"]
@@ -116,6 +123,7 @@ kinds = ["run"]
 destination = "build"
 template = "herald:run"
 match = { attributes = { trigger = ["pull_request"], conclusion = ["failure", "timed_out", "startup_failure"] } }
+# <<< build log
 
 [[routes]]
 id = "images"
@@ -123,6 +131,15 @@ sources = ["images"]
 destination = "build"
 template = "herald:package-version"
 versions = "*.*.*"
+
+[[routes]]
+id = "issues"
+sources = ["org"]
+kinds = ["issue"]
+destination = "maintainers"
+template = "herald:issue"
+private = true
+vouch_unchecked = true
 
 [[routes]]
 id = "milestones"
