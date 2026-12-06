@@ -4,6 +4,7 @@ version = 1
 [store]
 kind = "git-branch"
 key = { secret = "HERALD_STORE_KEY" }
+activity = false
 
 [destinations.releases]
 kind = "discord"
