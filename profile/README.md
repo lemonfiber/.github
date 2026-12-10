@@ -41,8 +41,8 @@ Run first-time setup? [Y/n]
 ## Try it
 
 Lemonfiber runs on macOS and Linux and needs Docker.
-[Install it](https://docs.lemonfiber.app/start/install/), run `lemonfiber`, and
-answer the setup questions. [Your first stack](https://docs.lemonfiber.app/start/your-first-stack/)
+[Install it](https://lemonfiber.app/docs/start/install), run `lemonfiber`, and
+answer the setup questions. [Your first stack](https://lemonfiber.app/docs/start/your-first-stack)
 walks through it.
 
 ## Run only the part you need
@@ -116,9 +116,9 @@ Lemonfiber is before 1.0, and every release is a pre-release. It is built
 spec-first: every requirement, and the reasoning behind it, is written down
 before the code.
 
-- 📖 **[The documentation](https://docs.lemonfiber.app)**: install, run, fix, and build on it
+- 📖 **[The documentation](https://lemonfiber.app/docs)**: install, run, fix, and build on it
 - 📐 **[The specification](https://github.com/lemonfiber/spec)**: every requirement, and the *why* behind each one
-- 🗺️ **[The roadmap](https://docs.lemonfiber.app/project/roadmap/)**, and the [releases](https://github.com/lemonfiber/lemonfiber/releases) so far
+- 🗺️ **[The roadmap](https://lemonfiber.app/roadmap)**, and the [releases](https://github.com/lemonfiber/lemonfiber/releases) so far
 - 💬 **[Join the Discord](https://discord.nightworks.io)**
 
 ## Want to help?
@@ -193,14 +193,13 @@ code.
 
 | | |
 | --- | --- |
-| **[homebrew-tap](https://github.com/lemonfiber/homebrew-tap)** | The Homebrew tap. It holds a placeholder formula, so `brew install` installs nothing yet; use the installer in the [install guide](https://docs.lemonfiber.app/start/install/) |
+| **[homebrew-tap](https://github.com/lemonfiber/homebrew-tap)** | The Homebrew tap. It holds a placeholder formula, so `brew install` installs nothing yet; use the installer in the [install guide](https://lemonfiber.app/docs/start/install) |
 
 ### The public face
 
 | | |
 | --- | --- |
-| **[website-lemonfiber.app](https://github.com/lemonfiber/website-lemonfiber.app)** | [lemonfiber.app](https://lemonfiber.app), built from this organisation's live state |
-| **[website-docs.lemonfiber.app](https://github.com/lemonfiber/website-docs.lemonfiber.app)** | [docs.lemonfiber.app](https://docs.lemonfiber.app), the documentation and the specification in one site |
+| **[website-docs.lemonfiber.app](https://github.com/lemonfiber/website-docs.lemonfiber.app)** | The documentation's pages, rendered at [lemonfiber.app/docs](https://lemonfiber.app/docs) |
 | **[brand](https://github.com/lemonfiber/brand)** | Logo, colour and type. The marks are proprietary; the tokens are open |
 
 ### The organisation
