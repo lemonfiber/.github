@@ -58,11 +58,27 @@ signals = ["tag", "run", "issue", "alert"]
 [sources.org.repositories."lemonfiber-fence"]
 signals = ["tag", "run", "issue", "alert"]
 
-[sources.org.repositories."plugin-*"]
-signals = ["tag", "run", "issue", "alert"]
-
 [sources.org.repositories."lemonfiber-plugins"]
 signals = ["release", "run", "issue", "alert"]
+
+[sources.plugins]
+kind = "github"
+owner = "lemonfiber-plugins"
+app = "herald"
+members = { repository = "lemonfiber/spec", path = "30-repos/repos.toml", ref = "main" }
+tables = ["repo", "ungoverned"]
+transport = "graphql"
+signals = ["tag", "run", "issue", "alert"]
+prerelease = "tag"
+tag_window = "1d"
+issues = { actions = ["opened"] }
+alerts = { tools = ["code-scanning", "dependency-scanning", "secret-scanning"] }
+
+[sources.plugin-images]
+kind = "ghcr"
+owner = "lemonfiber-plugins"
+token = { secret = "HERALD_PACKAGES_TOKEN" }
+moving = ["latest", "main-*", "sha256-*"]
 
 [sources.images]
 kind = "ghcr"
@@ -144,9 +160,12 @@ vouch_unchecked = true
 [sources.org.runs]
 workflows = { not = ["codeql", "stale", "scorecard", "sonar"] }
 
+[sources.plugins.runs]
+workflows = { not = ["codeql", "stale", "scorecard", "sonar"] }
+
 [[routes]]
 id = "build-log"
-sources = ["org"]
+sources = ["org", "plugins"]
 kinds = ["run"]
 destination = "build"
 template = "herald:run"
@@ -154,7 +173,7 @@ match = { attributes = { trigger = ["push", "release", "schedule", "workflow_dis
 
 [[routes]]
 id = "red-pull-requests"
-sources = ["org"]
+sources = ["org", "plugins"]
 kinds = ["run"]
 destination = "build"
 template = "herald:run"
@@ -163,14 +182,14 @@ match = { attributes = { trigger = ["pull_request"], conclusion = ["failure", "t
 
 [[routes]]
 id = "images"
-sources = ["images"]
+sources = ["images", "plugin-images"]
 destination = "build"
 template = "herald:package-version"
 versions = "*.*.*"
 
 [[routes]]
 id = "issues"
-sources = ["org"]
+sources = ["org", "plugins"]
 kinds = ["issue"]
 destination = "maintainers"
 template = "herald:issue"
@@ -180,7 +199,7 @@ vouch_unchecked = true
 [presets.security]
 use = "herald:security-alerts-private"
 destination = "maintainers"
-sources = ["org"]
+sources = ["org", "plugins"]
 
 [[routes]]
 id = "milestones"
@@ -218,7 +237,7 @@ private = true
 vouch_unchecked = true
 
 [views.awaiting]
-sources = ["org"]
+sources = ["org", "plugins"]
 labels = ["awaiting-maintainer"]
 bots = "include"
 

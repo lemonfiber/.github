@@ -49,12 +49,15 @@ def setting():
     return chosen
 
 
+SOURCES = ["org", "plugins"]
+
+
 def route(identity, attributes):
     match = ", ".join(f"{key} = {listed(values)}" for key, values in attributes.items())
     return (
         "[[routes]]\n"
         f'id = "{identity}"\n'
-        'sources = ["org"]\n'
+        f"sources = {listed(SOURCES)}\n"
         'kinds = ["run"]\n'
         'destination = "build"\n'
         'template = "herald:run"\n'
@@ -66,7 +69,9 @@ def block(chosen):
     scope = chosen["scope"]
     parts = []
     if scope == "quiet" and chosen["leave_out"]:
-        parts.append(f"[sources.org.runs]\nworkflows = {{ not = {listed(chosen['leave_out'])} }}\n")
+        parts.extend(
+            f"[sources.{source}.runs]\nworkflows = {{ not = {listed(chosen['leave_out'])} }}\n" for source in SOURCES
+        )
     if scope == "failures-and-releases":
         parts.append(route("build-log", {"trigger": TRIGGERS, "conclusion": FAILED}))
         if chosen["releases"]:
