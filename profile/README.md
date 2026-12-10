@@ -163,7 +163,7 @@ The command line and the terminal dashboard are part of `lemonfiber` itself.
 | | |
 | --- | --- |
 | **[lemonfiber-web](https://github.com/lemonfiber/lemonfiber-web)** | The web console for the person who runs the stack, and a view for the rest of the household. `lemonfiber ui` serves it |
-| **[lemonfiber-companion](https://github.com/lemonfiber/lemonfiber-companion)** | The phone app, in development. Native on iOS and Android, no web view |
+| **[lemonfiber-native](https://github.com/lemonfiber/lemonfiber-native)** | The phone app, in development. Native on iOS and Android, no web view |
 
 ### Building on it
 
