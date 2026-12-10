@@ -1,0 +1,76 @@
+# herald announces one event a shared workflow sends it (OPS-R27, OPS-R28):
+# spec's `herald-notice` reusable, through `tell`, dispatches this workflow
+# with the event as herald's event JSON, and herald announces it as the app
+# `spec` of herald/herald.toml, to the routes that take its kind. A dispatch
+# needs Actions: write on this repository, which the release App's token
+# `tell` mints holds. The event is read from the input through the
+# environment, never by a shell, and herald refuses one whose kind, project
+# or attributes the config does not take. herald keeps what it announced on
+# this repository's herald-state branch, so an event dispatched twice posts
+# once. Until HERALD_STORE_KEY is set, the run says so and stops green.
+name: herald-event
+on:
+  workflow_dispatch:
+    inputs:
+      event:
+        description: herald's event JSON, of a kind herald/herald.toml declares for the app spec.
+        required: true
+        type: string
+permissions: {}
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Whether herald's secrets are set
+        id: secrets
+        env:
+          HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
+        run: |
+          if [ -n "$HERALD_STORE_KEY" ]; then
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=herald-event::HERALD_STORE_KEY is not set, so herald announced nothing."
+          fi
+
+      - if: steps.secrets.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: herald
+
+      - name: Write the event
+        if: steps.secrets.outputs.set == 'true'
+        env:
+          EVENT: ${{ inputs.event }}
+        run: |
+          python3 -I - "${RUNNER_TEMP}/herald-event.json" <<'PY'
+          import json, os, sys
+          try:
+              event = json.loads(os.environ["EVENT"])
+          except ValueError:
+              sys.exit("::error::the event input is not JSON.")
+          if not isinstance(event, dict):
+              sys.exit("::error::the event input is not a JSON object.")
+          with open(sys.argv[1], "w", encoding="utf-8") as out:
+              json.dump(event, out)
+          PY
+
+      - if: steps.secrets.outputs.set == 'true'
+        uses: nightworksio/herald@602df2ee9be6ebc16a1854231d449bf511905a78 # v0.2.1
+        with:
+          config: herald/herald.toml
+          args: |
+            announce
+            --app
+            spec
+            --event
+            ${{ runner.temp }}/herald-event.json
+        env:
+          HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
+          HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
+          DISCORD_ANNOUNCE_WEBHOOK: ${{ secrets.DISCORD_ANNOUNCE_WEBHOOK }}
+          DISCORD_BUILD_WEBHOOK: ${{ secrets.DISCORD_BUILD_WEBHOOK }}
+          DISCORD_MAINTAINERS_WEBHOOK: ${{ secrets.DISCORD_MAINTAINERS_WEBHOOK }}

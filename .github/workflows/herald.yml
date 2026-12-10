@@ -8,9 +8,9 @@
 # Where the repository variable HERALD_HOST is `worker`, herald runs on the
 # Cloudflare Worker herald-worker deploys instead, and this poll starts nothing.
 # Until HERALD_STORE_KEY and HERALD_PACKAGES_TOKEN are both set, the run says
-# so and stops green (OPS-R28). The Action is pinned to v0.1.0's commit and
-# runs that release's attested binary, which `release` names; a bump of the
-# pin moves `release` with it.
+# so and stops green (OPS-R28). The Action is pinned to a release's commit and
+# runs that release's attested binary; a poll stops taking work at the
+# config's [run] deadline, inside the job's timeout.
 name: herald
 on:
   schedule:
@@ -51,11 +51,10 @@ jobs:
         run: python3 -I herald/scope.py
 
       - if: steps.secrets.outputs.set == 'true'
-        uses: nightworksio/herald@a919fad2548f330b799fa584be11a2eb6a0ecd09 # v0.1.0
+        uses: nightworksio/herald@602df2ee9be6ebc16a1854231d449bf511905a78 # v0.2.1
         with:
           command: poll
           config: herald/herald.toml
-          release: v0.1.0
         env:
           HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
           HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
