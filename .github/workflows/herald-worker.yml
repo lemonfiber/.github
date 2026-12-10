@@ -1,14 +1,17 @@
 # herald on a Cloudflare Worker, keeping its records in D1 (OPS-R24, OPS-R27,
-# OPS-R28). The Worker runs herald/herald.toml with its store swapped for the
-# `d1` store and its build log scoped by herald/build-log.toml, polls at 7 and
-# 37 minutes past each hour and keeps house at 17.
+# OPS-R28). The Worker runs herald/herald.toml, whose [layers.worker.store]
+# is the `d1` store, with its build log scoped by herald/build-log.toml; it
+# polls at 7 and 37 minutes past each hour and keeps house at 17, as
+# herald/deploy/worker/wrangler.toml says.
 #
 # It deploys only where the repository variable HERALD_HOST is `worker`, which
 # also stops the `herald` workflow's poll, so one of the two posts. With
 # HERALD_HOST at `worker`, the run says which secret or variable it still
-# lacks and stops green. herald's wasm archive and binary are the v0.1.0
-# release's, each checked against its SHA256SUMS and attested provenance; the
-# Worker's own files are read at the commit v0.1.0 tags.
+# lacks and stops green. herald's Action, pinned to a release's commit, checks
+# the config with `herald doctor --layer worker` beside the Worker's own
+# wrangler.toml, then deploys that release's attested herald-wasm-worker
+# archive with herald/deploy laid over it. The Worker's secrets are put after
+# the deploy.
 name: herald-worker
 on:
   push:
@@ -28,9 +31,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    env:
-      HERALD_RELEASE: v0.1.0
-      HERALD_COMMIT: a919fad2548f330b799fa584be11a2eb6a0ecd09
     steps:
       - name: Whether the Worker's secrets are set
         id: secrets
@@ -58,80 +58,36 @@ jobs:
           persist-credentials: false
           sparse-checkout: herald
 
-      - name: Fetch herald's release and the Worker's files
-        if: steps.secrets.outputs.set == 'true'
-        id: fetched
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tagged=$(gh api "repos/nightworksio/herald/commits/${HERALD_RELEASE}" --jq .sha)
-          if [ "$tagged" != "$HERALD_COMMIT" ]; then
-            echo "::error::${HERALD_RELEASE} tags ${tagged}, not ${HERALD_COMMIT}."
-            exit 1
-          fi
-          here="${RUNNER_TEMP}/herald"
-          mkdir -p "$here"
-          cd "$here"
-          gh release download "$HERALD_RELEASE" --repo nightworksio/herald \
-            --pattern herald-wasm-deno.tar.gz \
-            --pattern herald-x86_64-unknown-linux-musl.tar.gz \
-            --pattern SHA256SUMS
-          for archive in herald-wasm-deno.tar.gz herald-x86_64-unknown-linux-musl.tar.gz; do
-            listed=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' SHA256SUMS)
-            downloaded=$(sha256sum < "$archive" | cut -d ' ' -f 1)
-            if [ -z "$listed" ] || [ "$downloaded" != "$listed" ]; then
-              echo "::error::${archive}'s SHA-256 is ${downloaded}, and SHA256SUMS lists ${listed:-none}."
-              exit 1
-            fi
-            gh attestation verify "$archive" --repo nightworksio/herald \
-              --signer-workflow nightworksio/herald/.github/workflows/release-build.yml \
-              --source-ref "refs/tags/${HERALD_RELEASE}" --deny-self-hosted-runners
-            tar -xf "$archive"
-          done
-          mkdir herald-wasm-deno/worker
-          for file in worker.mjs sql.mjs files.mjs; do
-            gh api -H "Accept: application/vnd.github.raw" \
-              "repos/nightworksio/herald/contents/deploy/worker/${file}?ref=${HERALD_COMMIT}" \
-              > "herald-wasm-deno/worker/${file}"
-          done
-          echo "binary=${here}/herald" >> "$GITHUB_OUTPUT"
-          echo "worker=${here}/herald-wasm-deno/worker" >> "$GITHUB_OUTPUT"
-
-      - name: Write the Worker's config
+      - name: Write the Worker's config and its database
         if: steps.secrets.outputs.set == 'true'
         env:
-          WORKER: ${{ steps.fetched.outputs.worker }}
           DATABASE: ${{ vars.HERALD_D1_DATABASE_ID }}
         run: |
           set -euo pipefail
           python3 -I herald/scope.py
-          python3 -I - herald/herald.toml herald/worker/wrangler.toml "$WORKER" <<'PY'
+          cp herald/herald.toml herald/deploy/worker/herald.toml
+          python3 -I - herald/deploy/worker/wrangler.toml <<'PY'
           import os, pathlib, re, sys
-          config, wrangler, worker = (pathlib.Path(arg) for arg in sys.argv[1:])
+          wrangler = pathlib.Path(sys.argv[1])
           database = os.environ["DATABASE"]
           if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", database):
               sys.exit("::error::HERALD_D1_DATABASE_ID is not a D1 database id.")
-          store = re.compile(r"^\[store\]\n(?:[^\[\n].*\n)*", re.M)
-          text = config.read_text(encoding="utf-8")
-          if len(store.findall(text)) != 1:
-              sys.exit(f"::error::{config} holds no single [store] table to swap.")
-          d1 = '[store]\nkind = "d1"\nkey = { secret = "HERALD_STORE_KEY" }\n'
-          (worker / "herald.toml").write_text(store.sub(d1, text), encoding="utf-8")
           placeholder = 'database_id = "00000000-0000-0000-0000-000000000000"'
           text = wrangler.read_text(encoding="utf-8")
           if text.count(placeholder) != 1:
               sys.exit(f"::error::{wrangler} holds no single placeholder database_id.")
-          (worker / "wrangler.toml").write_text(
-              text.replace(placeholder, f'database_id = "{database}"'), encoding="utf-8")
+          wrangler.write_text(text.replace(placeholder, f'database_id = "{database}"'), encoding="utf-8")
           PY
 
-      - name: Check the config for the Worker
-        if: steps.secrets.outputs.set == 'true'
-        env:
-          HERALD: ${{ steps.fetched.outputs.binary }}
-          WORKER: ${{ steps.fetched.outputs.worker }}
-        run: '"$HERALD" doctor --config "$WORKER/herald.toml" --layer worker'
+      - if: steps.secrets.outputs.set == 'true'
+        uses: nightworksio/herald@602df2ee9be6ebc16a1854231d449bf511905a78 # v0.2.1
+        with:
+          command: deploy
+          host: worker
+          config: herald/deploy/worker/herald.toml
+          tree: herald/deploy
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - if: steps.secrets.outputs.set == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
@@ -146,8 +102,8 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.149.0"
-          workingDirectory: ${{ steps.fetched.outputs.worker }}
-          command: deploy
+          workingDirectory: herald/deploy/worker
+          command: deployments status
           secrets: |
             HERALD_STORE_KEY
             HERALD_PACKAGES_TOKEN

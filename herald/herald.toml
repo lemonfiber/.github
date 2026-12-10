@@ -1,10 +1,20 @@
-#:schema https://raw.githubusercontent.com/nightworksio/herald/a919fad2548f330b799fa584be11a2eb6a0ecd09/herald.schema.json
+#:schema https://raw.githubusercontent.com/nightworksio/herald/602df2ee9be6ebc16a1854231d449bf511905a78/herald.schema.json
 version = 1
 
 [store]
 kind = "git-branch"
 key = { secret = "HERALD_STORE_KEY" }
-activity = false
+
+[layers.worker.store]
+kind = "d1"
+key = { secret = "HERALD_STORE_KEY" }
+
+[run]
+deadline = "14m"
+failing_polls = 3
+
+[http]
+retries = 3
 
 [destinations.releases]
 kind = "discord"
@@ -63,10 +73,29 @@ package = "library/caddy"
 kind = "docker-hub"
 package = "linuxserver/sonarr"
 
+[sources.sdk-ts]
+kind = "npm"
+package = "@lemonfiber/sdk-ts"
+unpublished = "wait"
+unpublished_window = "365d"
+
 [sources.sdk-php]
 kind = "packagist"
-vendor = "lemonfiber"
-include = ["sdk-php"]
+package = "lemonfiber/sdk-php"
+unpublished = "wait"
+unpublished_window = "365d"
+
+[sources.sdk-python]
+kind = "pypi"
+package = "lemonfiber"
+unpublished = "wait"
+unpublished_window = "365d"
+
+[sources.sdk-rust]
+kind = "crates-io"
+package = "lemonfiber-sdk"
+unpublished = "wait"
+unpublished_window = "365d"
 
 [[routes]]
 id = "train"
@@ -107,7 +136,7 @@ vouch_unchecked = true
 # scope = "quiet"
 
 [sources.org.runs]
-workflows = ["[!cs]*", "c", "c[!o]*", "co", "co[!d]*", "cod", "cod[!e]*", "code", "code[!q]*", "codeq", "codeq[!l]*", "codeql?*", "s", "s[!cot]*", "sc", "sc[!o]*", "sco", "sco[!r]*", "scor", "scor[!e]*", "score", "score[!c]*", "scorec", "scorec[!a]*", "scoreca", "scoreca[!r]*", "scorecar", "scorecar[!d]*", "scorecard?*", "so", "so[!n]*", "son", "son[!a]*", "sona", "sona[!r]*", "sonar?*", "st", "st[!a]*", "sta", "sta[!l]*", "stal", "stal[!e]*", "stale?*"]
+workflows = { not = ["codeql", "stale", "scorecard", "sonar"] }
 
 [[routes]]
 id = "build-log"
@@ -156,16 +185,7 @@ id = "upstream-caddy"
 sources = ["caddy"]
 destination = "maintainers"
 template = "herald:package-version"
-versions = "?.*.?"
-private = true
-vouch_unchecked = true
-
-[[routes]]
-id = "upstream-caddy-two-digit-patch"
-sources = ["caddy"]
-destination = "maintainers"
-template = "herald:package-version"
-versions = "?.*.??"
+versions = { regex = '\d+\.\d+\.\d+' }
 private = true
 vouch_unchecked = true
 
@@ -180,7 +200,7 @@ vouch_unchecked = true
 
 [[routes]]
 id = "sdks"
-sources = ["sdk-php"]
+sources = ["sdk-ts", "sdk-php", "sdk-python", "sdk-rust"]
 destination = "maintainers"
 template = "herald:package-version"
 private = true
@@ -223,6 +243,55 @@ template = "herald:readiness"
 private = true
 vouch_unchecked = true
 
+[apps.spec]
+projects = ["spec", "website-docs.lemonfiber.app", "website-contribute.lemonfiber.app"]
+
+[kinds.notice]
+description = "A shared workflow's finding a maintainer acts on, such as a stopped train or a check that cannot refuse a merge."
+attributes = { workflow = { type = "text", required = true } }
+links = [{ name = "run", label = "Run" }]
+private = true
+
+[kinds.version-stage]
+description = "A version of the release train reaching a stage: staged with its goals locked, or releasable."
+versioned = true
+attributes = { stage = { type = "text", required = true }, goals = { type = "number" } }
+links = [{ name = "roadmap", label = "Roadmap" }, { name = "run", label = "Run" }]
+private = true
+
+[kinds.goals-change]
+description = "A merged pull request that moved a staged or released version's goals."
+attributes = { number = { type = "number", required = true } }
+links = [{ name = "pull_request", label = "Pull request" }]
+private = true
+
+[[routes]]
+id = "notices"
+sources = ["spec"]
+kinds = ["notice"]
+destination = "maintainers"
+template = "notice"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "version-stages"
+sources = ["spec"]
+kinds = ["version-stage"]
+destination = "maintainers"
+template = "version-stage"
+private = true
+vouch_unchecked = true
+
+[[routes]]
+id = "goals-changes"
+sources = ["spec"]
+kinds = ["goals-change"]
+destination = "maintainers"
+template = "goals-change"
+private = true
+vouch_unchecked = true
+
 [templates.train]
 title = "{% if group %}🍋 Lemonfiber {{ group.key }}{% elif event.project | lower == \"lemonfiber\" %}🍋 Lemonfiber {{ event.attributes.version }}{% else %}{{ event.project }} {{ event.attributes.version }}{% endif %}"
 body = "{% set lead = events | first %}{{ lead.body }}{% if events | length > 1 %}\n\n**Released together**\n{% for member in events %}- {{ member.project }} {{ member.attributes.version }}\n{% endfor %}{% endif %}"
@@ -230,3 +299,15 @@ body = "{% set lead = events | first %}{{ lead.body }}{% if events | length > 1 
 [templates.awaiting]
 title = "🔔 Awaiting review · {{ event.attributes.repository }}#{{ event.attributes.number }}"
 body = "{{ event.title }}: every required check passed and no review has landed; it has waited {{ event.attributes.waited }}."
+
+[templates.notice]
+title = "{{ event.title }}"
+body = "{{ event.body }}"
+
+[templates.version-stage]
+title = "{% if event.attributes.stage == \"releasable\" %}✅ {{ event.attributes.version }} is releasable{% else %}📦 Staged {{ event.attributes.version }}{% endif %}"
+body = "{% if event.attributes.stage == \"releasable\" %}Every locked goal is satisfied and nothing blocks it. Run execute-version to cut it.{% else %}{{ event.attributes.goals }} goals locked.{% endif %}"
+
+[templates.goals-change]
+title = "🎯 Goals changed · spec #{{ event.attributes.number }}"
+body = "{{ event.title }}\n{{ event.body }}"

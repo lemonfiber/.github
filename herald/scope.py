@@ -1,8 +1,7 @@
 """The build log's scope (spec OPS-R24): writes the block of herald.toml that
 herald/build-log.toml decides, or with --check says whether it is written.
 
-herald v0.1.0 cannot leave a workflow out, so `quiet` takes every workflow name
-but those `leave_out` names, as globs that match exactly the names left over.
+`quiet` leaves the workflows `leave_out` names out of the organisation's runs.
 """
 
 import json
@@ -50,28 +49,6 @@ def setting():
     return chosen
 
 
-def complement(words):
-    """Globs that together match every name but `words`, ignoring case."""
-    trie = {}
-    for word in words:
-        node = trie
-        for letter in word:
-            node = node.setdefault(letter, {})
-        node[""] = {}
-    globs = []
-
-    def walk(prefix, node):
-        letters = sorted(key for key in node if key)
-        if prefix and "" not in node:
-            globs.append(prefix)
-        globs.append(f"{prefix}[!{''.join(letters)}]*" if letters else f"{prefix}?*")
-        for letter in letters:
-            walk(prefix + letter, node[letter])
-
-    walk("", trie)
-    return globs
-
-
 def route(identity, attributes):
     match = ", ".join(f"{key} = {listed(values)}" for key, values in attributes.items())
     return (
@@ -89,7 +66,7 @@ def block(chosen):
     scope = chosen["scope"]
     parts = []
     if scope == "quiet" and chosen["leave_out"]:
-        parts.append(f"[sources.org.runs]\nworkflows = {listed(complement(chosen['leave_out']))}\n")
+        parts.append(f"[sources.org.runs]\nworkflows = {{ not = {listed(chosen['leave_out'])} }}\n")
     if scope == "failures-and-releases":
         parts.append(route("build-log", {"trigger": TRIGGERS, "conclusion": FAILED}))
         if chosen["releases"]:
