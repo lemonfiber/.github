@@ -44,7 +44,7 @@ signals = ["run", "issue", "alert"]
 prerelease = "tag"
 tag_window = "1d"
 issues = { actions = ["opened"] }
-alerts = { tools = ["code-scanning", "dependency-scanning"] }
+alerts = { tools = ["code-scanning", "dependency-scanning", "secret-scanning"] }
 
 [sources.org.repositories."lemonfiber"]
 signals = ["release", "tag", "run", "milestone", "issue", "alert"]
