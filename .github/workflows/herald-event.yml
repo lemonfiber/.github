@@ -1,9 +1,9 @@
 # herald announces one event a shared workflow sends it (OPS-R27, OPS-R28):
-# spec's `herald-notice` reusable, through `tell`, dispatches this workflow
-# with the event as herald's event JSON, and herald announces it as the app
-# `spec` of herald/herald.toml, to the routes that take its kind. A dispatch
-# needs Actions: write on this repository, which the release App's token
-# `tell` mints holds. The event is read from the input through the
+# spec's `herald-notice` reusable dispatches this workflow with the event as
+# herald's event JSON, and herald announces it as the app `spec` of
+# herald/herald.toml, to the routes that take its kind. A dispatch needs
+# Actions: write on this repository, which the notice App holds here alone.
+# The event is read from the input through the
 # environment, never by a shell, and herald refuses one whose kind, project
 # or attributes the config does not take. herald keeps what it announced on
 # this repository's herald-state branch, so an event dispatched twice posts
