@@ -2,7 +2,8 @@
 # OPS-R28). The Worker runs herald/herald.toml, whose [layers.worker.store]
 # is the `d1` store, with its build log scoped by herald/build-log.toml; it
 # polls at 7 and 37 minutes past each hour and keeps house at 17, as
-# herald/deploy/worker/wrangler.toml says.
+# herald/deploy/worker/wrangler.toml says. It reads the organisation as the
+# GitHub App lemonfiber-herald and answers at herald.lemonfiber.app.
 #
 # It deploys only where the repository variable HERALD_HOST is `worker`, which
 # also stops the `herald` workflow's poll, so one of the two posts. With
@@ -39,11 +40,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
           HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
-          HERALD_WORKER_GITHUB_TOKEN: ${{ secrets.HERALD_WORKER_GITHUB_TOKEN }}
+          HERALD_APP_KEY: ${{ secrets.HERALD_APP_KEY }}
           HERALD_D1_DATABASE_ID: ${{ vars.HERALD_D1_DATABASE_ID }}
         run: |
           missing=""
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID HERALD_STORE_KEY HERALD_PACKAGES_TOKEN HERALD_WORKER_GITHUB_TOKEN HERALD_D1_DATABASE_ID; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID HERALD_STORE_KEY HERALD_PACKAGES_TOKEN HERALD_APP_KEY HERALD_D1_DATABASE_ID; do
             [ -n "${!name}" ] || missing="${missing} ${name}"
           done
           if [ -z "$missing" ]; then
@@ -94,7 +95,7 @@ jobs:
         env:
           HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
           HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.HERALD_WORKER_GITHUB_TOKEN }}
+          HERALD_APP_KEY: ${{ secrets.HERALD_APP_KEY }}
           DISCORD_ANNOUNCE_WEBHOOK: ${{ secrets.DISCORD_ANNOUNCE_WEBHOOK }}
           DISCORD_BUILD_WEBHOOK: ${{ secrets.DISCORD_BUILD_WEBHOOK }}
           DISCORD_MAINTAINERS_WEBHOOK: ${{ secrets.DISCORD_MAINTAINERS_WEBHOOK }}
@@ -107,7 +108,7 @@ jobs:
           secrets: |
             HERALD_STORE_KEY
             HERALD_PACKAGES_TOKEN
-            GITHUB_TOKEN
+            HERALD_APP_KEY
             DISCORD_ANNOUNCE_WEBHOOK
             DISCORD_BUILD_WEBHOOK
             DISCORD_MAINTAINERS_WEBHOOK

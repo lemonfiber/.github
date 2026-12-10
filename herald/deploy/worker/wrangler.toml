@@ -1,12 +1,13 @@
 name = "lemonfiber-herald"
 main = "worker.mjs"
 compatibility_date = "2026-11-01"
-workers_dev = true
+workers_dev = false
 preview_urls = false
 rules = [
   { type = "Text", globs = ["**/*.toml"], fallthrough = true },
   { type = "CompiledWasm", globs = ["**/*.wasm"], fallthrough = true },
 ]
+routes = [{ pattern = "herald.lemonfiber.app", custom_domain = true }]
 
 [triggers]
 crons = ["7,37 * * * *", "17 * * * *"]
