@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/nightworksio/herald/602df2ee9be6ebc16a1854231d449bf511905a78/herald.schema.json
+#:schema https://raw.githubusercontent.com/nightworksio/herald/4af3cead061c966820cf3610547e884a80d74ac4/herald.schema.json
 version = 1
 
 [store]
@@ -16,6 +16,11 @@ failing_polls = 3
 [http]
 retries = 3
 
+[github_apps.herald]
+client_id = "Iv23li3J3S2nGvKvz4c4"
+private_key = { secret = "HERALD_APP_KEY" }
+store_token = true
+
 [destinations.releases]
 kind = "discord"
 webhook = { secret = "DISCORD_ANNOUNCE_WEBHOOK" }
@@ -31,32 +36,33 @@ webhook = { secret = "DISCORD_MAINTAINERS_WEBHOOK" }
 [sources.org]
 kind = "github"
 owner = "lemonfiber"
-token = { secret = "GITHUB_TOKEN" }
+app = "herald"
 members = { repository = "lemonfiber/spec", path = "30-repos/repos.toml", ref = "main" }
 tables = ["repo", "ungoverned"]
 transport = "graphql"
-signals = ["run", "issue"]
+signals = ["run", "issue", "alert"]
 prerelease = "tag"
 tag_window = "1d"
 issues = { actions = ["opened"] }
+alerts = { tools = ["code-scanning", "dependency-scanning", "secret-scanning"] }
 
 [sources.org.repositories."lemonfiber"]
-signals = ["release", "tag", "run", "milestone", "issue"]
+signals = ["release", "tag", "run", "milestone", "issue", "alert"]
 
 [sources.org.repositories."lemonfiber-decline"]
-signals = ["tag", "run", "issue"]
+signals = ["tag", "run", "issue", "alert"]
 
 [sources.org.repositories."lemonfiber-request-gate"]
-signals = ["tag", "run", "issue"]
+signals = ["tag", "run", "issue", "alert"]
 
 [sources.org.repositories."lemonfiber-fence"]
-signals = ["tag", "run", "issue"]
+signals = ["tag", "run", "issue", "alert"]
 
 [sources.org.repositories."plugin-*"]
-signals = ["tag", "run", "issue"]
+signals = ["tag", "run", "issue", "alert"]
 
 [sources.org.repositories."lemonfiber-plugins"]
-signals = ["release", "run", "issue"]
+signals = ["release", "run", "issue", "alert"]
 
 [sources.images]
 kind = "ghcr"
@@ -170,6 +176,11 @@ destination = "maintainers"
 template = "herald:issue"
 private = true
 vouch_unchecked = true
+
+[presets.security]
+use = "herald:security-alerts-private"
+destination = "maintainers"
+sources = ["org"]
 
 [[routes]]
 id = "milestones"

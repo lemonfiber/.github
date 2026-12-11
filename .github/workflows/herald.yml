@@ -1,16 +1,17 @@
 # herald announces for the organisation from herald/herald.toml (OPS-R23,
 # OPS-R24, OPS-R27): each poll reads every repository spec's repos.toml lists
-# and posts what it has not posted before through the three Discord webhooks,
-# keeping its records sealed on this repository's herald-state branch. The
-# build log takes the runs herald/build-log.toml's scope chooses, which
-# herald/scope.py writes into the config before each poll.
+# as the GitHub App lemonfiber-herald and posts what it has not posted before
+# through the three Discord webhooks, keeping its records sealed on this
+# repository's herald-state branch. The build log takes the runs
+# herald/build-log.toml's scope chooses, which herald/scope.py writes into the
+# config before each poll.
 #
 # Where the repository variable HERALD_HOST is `worker`, herald runs on the
 # Cloudflare Worker herald-worker deploys instead, and this poll starts nothing.
-# Until HERALD_STORE_KEY and HERALD_PACKAGES_TOKEN are both set, the run says
-# so and stops green (OPS-R28). The Action is pinned to a release's commit and
-# runs that release's attested binary; a poll stops taking work at the
-# config's [run] deadline, inside the job's timeout.
+# Until HERALD_STORE_KEY, HERALD_PACKAGES_TOKEN and HERALD_APP_KEY are all set,
+# the run says so and stops green (OPS-R28). The Action is pinned to a
+# release's commit and runs that release's attested binary; a poll stops
+# taking work at the config's [run] deadline, inside the job's timeout.
 name: herald
 on:
   schedule:
@@ -33,11 +34,12 @@ jobs:
         env:
           HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
           HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
+          HERALD_APP_KEY: ${{ secrets.HERALD_APP_KEY }}
         run: |
-          if [ -n "$HERALD_STORE_KEY" ] && [ -n "$HERALD_PACKAGES_TOKEN" ]; then
+          if [ -n "$HERALD_STORE_KEY" ] && [ -n "$HERALD_PACKAGES_TOKEN" ] && [ -n "$HERALD_APP_KEY" ]; then
             echo "set=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice title=herald::HERALD_STORE_KEY and HERALD_PACKAGES_TOKEN are not both set, so herald did not poll."
+            echo "::notice title=herald::HERALD_STORE_KEY, HERALD_PACKAGES_TOKEN and HERALD_APP_KEY are not all set, so herald did not poll."
           fi
 
       - if: steps.secrets.outputs.set == 'true'
@@ -51,13 +53,14 @@ jobs:
         run: python3 -I herald/scope.py
 
       - if: steps.secrets.outputs.set == 'true'
-        uses: nightworksio/herald@602df2ee9be6ebc16a1854231d449bf511905a78 # v0.2.1
+        uses: nightworksio/herald@4af3cead061c966820cf3610547e884a80d74ac4 # v0.3.0
         with:
           command: poll
           config: herald/herald.toml
         env:
           HERALD_STORE_KEY: ${{ secrets.HERALD_STORE_KEY }}
           HERALD_PACKAGES_TOKEN: ${{ secrets.HERALD_PACKAGES_TOKEN }}
+          HERALD_APP_KEY: ${{ secrets.HERALD_APP_KEY }}
           DISCORD_ANNOUNCE_WEBHOOK: ${{ secrets.DISCORD_ANNOUNCE_WEBHOOK }}
           DISCORD_BUILD_WEBHOOK: ${{ secrets.DISCORD_BUILD_WEBHOOK }}
           DISCORD_MAINTAINERS_WEBHOOK: ${{ secrets.DISCORD_MAINTAINERS_WEBHOOK }}
