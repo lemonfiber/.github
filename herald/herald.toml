@@ -1,4 +1,4 @@
-#:schema https://raw.githubusercontent.com/nightworksio/herald/602df2ee9be6ebc16a1854231d449bf511905a78/herald.schema.json
+#:schema https://raw.githubusercontent.com/nightworksio/herald/4af3cead061c966820cf3610547e884a80d74ac4/herald.schema.json
 version = 1
 
 [store]
