@@ -180,13 +180,16 @@ The command line and the terminal dashboard are part of `lemonfiber` itself.
 A plugin adds a service to the stack as declarative data: a manifest, recorded
 responses, and checks those responses must pass. Nothing in a plugin runs as
 code.
+The first-party plugins are held in their own organisation,
+[lemonfiber-plugins](https://github.com/lemonfiber-plugins), each named after
+its service.
 
 | | |
 | --- | --- |
-| **[plugin-template](https://github.com/lemonfiber/plugin-template)** | Copy this to write a plugin. It validates unmodified |
-| **[plugin-komga](https://github.com/lemonfiber/plugin-komga)** | Komga: comics and manga |
-| **[plugin-uptime-kuma](https://github.com/lemonfiber/plugin-uptime-kuma)** | Uptime Kuma: endpoint monitoring |
-| **[plugin-plex](https://github.com/lemonfiber/plugin-plex)** | Plex: a worked example that asks for more than plugins may do today, so it cannot be installed yet |
+| **[lemonfiber-plugins/template](https://github.com/lemonfiber-plugins/template)** | Copy this to write a plugin. It validates unmodified |
+| **[lemonfiber-plugins/komga](https://github.com/lemonfiber-plugins/komga)** | Komga: comics and manga |
+| **[lemonfiber-plugins/uptime-kuma](https://github.com/lemonfiber-plugins/uptime-kuma)** | Uptime Kuma: endpoint monitoring |
+| **[lemonfiber-plugins/plex](https://github.com/lemonfiber-plugins/plex)** | Plex: a worked example that asks for more than plugins may do today, so it cannot be installed yet |
 | **[lemonfiber-plugins](https://github.com/lemonfiber/lemonfiber-plugins)** | The reviewed catalogue where plugins are listed so people can find them. A plugin needs only a git repository; the catalogue is optional |
 
 ### Getting it
