@@ -70,7 +70,6 @@ tables = ["repo", "ungoverned"]
 transport = "graphql"
 signals = ["tag", "run", "issue", "alert"]
 prerelease = "tag"
-tag_window = "1d"
 issues = { actions = ["opened"] }
 alerts = { tools = ["code-scanning", "dependency-scanning", "secret-scanning"] }
 

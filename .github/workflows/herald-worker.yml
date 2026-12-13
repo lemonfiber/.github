@@ -2,8 +2,9 @@
 # OPS-R28). The Worker runs herald/herald.toml, whose [layers.worker.store]
 # is the `d1` store, with its build log scoped by herald/build-log.toml; it
 # polls at 7 and 37 minutes past each hour and keeps house at 17, as
-# herald/deploy/worker/wrangler.toml says. It reads the organisation as the
-# GitHub App lemonfiber-herald and answers at herald.lemonfiber.app.
+# herald/deploy/worker/wrangler.toml says. It reads lemonfiber and
+# lemonfiber-plugins as the GitHub App lemonfiber-herald and answers at
+# herald.lemonfiber.app.
 #
 # It deploys only where the repository variable HERALD_HOST is `worker`, which
 # also stops the `herald` workflow's poll, so one of the two posts. With
@@ -12,7 +13,7 @@
 # the config with `herald doctor --layer worker` beside the Worker's own
 # wrangler.toml, then deploys that release's attested herald-wasm-worker
 # archive with herald/deploy laid over it. The Worker's secrets are put after
-# the deploy.
+# the deploy. herald-check runs the same doctor on a pull request.
 name: herald-worker
 on:
   push:
