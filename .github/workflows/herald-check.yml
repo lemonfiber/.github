@@ -1,0 +1,42 @@
+# On a pull request changing herald/ or the herald workflows, herald-check
+# makes the check herald-worker's deploy makes first (OPS-R24, OPS-R27): it
+# writes the Worker's config as the deploy does, herald/scope.py then the copy
+# to herald/deploy/worker/herald.toml, and runs `herald doctor --layer worker`
+# from herald's Action at the deploy's release, offline and reading no secret.
+# A config the deploy refuses is red before it merges.
+name: herald-check
+on:
+  pull_request:
+    paths:
+      - herald/**
+      - .github/workflows/herald-check.yml
+      - .github/workflows/herald-worker.yml
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: herald
+
+      - name: Write the Worker's config
+        run: |
+          set -euo pipefail
+          python3 -I herald/scope.py
+          cp herald/herald.toml herald/deploy/worker/herald.toml
+
+      - uses: nightworksio/herald@dde6448311f4b1df9830ad5f4149adf182cd3fb5 # v0.3.1
+        with:
+          args: |
+            doctor
+            --layer
+            worker
+          config: herald/deploy/worker/herald.toml
