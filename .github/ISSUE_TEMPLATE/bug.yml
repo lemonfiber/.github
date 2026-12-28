@@ -51,5 +51,8 @@ body:
     id: doctor
     attributes:
       label: "`lemonfiber doctor` output (if relevant)"
-      description: Redact anything sensitive; the support bundle redacts for you.
+      description: >-
+        This issue is public. Read what you paste and take out titles, the names
+        of people and devices, and addresses. Do not attach a support bundle you
+        have not read: those can stay in one.
       render: shell

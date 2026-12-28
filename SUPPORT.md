@@ -6,17 +6,22 @@ not expected to pick the right one — see the last section.
 ## A question
 
 **[Discord](https://discord.nightworks.io)** — setup help, *is this normal?*,
-sharing a configuration, anything conversational. It is the fastest way to reach
-a person.
+anything conversational. It is the fastest way to reach a person. Everybody there
+can read what you post, so take passwords, names and addresses out of it first.
 
 ## Something is broken
 
 **Open an issue** on the repository it seems to come from. Say what you expected,
 what happened instead, and which version you are on.
 
-If a running stack is involved, attach a support bundle: `lemonfiber support`
-writes one locally, redacts credentials on the way, and sends it nowhere by
-itself. Read it before you attach it.
+If a running stack is involved, a support bundle helps. `lemonfiber support`
+says what one would hold, `lemonfiber support --write` makes it on your own
+machine, and nothing sends it anywhere. Settings are replaced unless they are
+known to be safe, and in the logs whatever looks like a password or a key is
+replaced. Titles, the names of people and devices, and addresses can stay in.
+
+An issue is public. Read `logs.txt` and `diagnosis.txt` first, and send the
+bundle to the person helping you rather than attaching it.
 
 ## An idea, or "it should also do X"
 
